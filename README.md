@@ -52,3 +52,14 @@ npm run build     # dist/ and the script-tag bundle
 ```
 
 After a build, copy `dist/chat.js` and `dist/chat.js.map` to `rezobedb/app/static/sdk/`.
+
+## Links
+
+- Rezonnence: <https://rezonnence.com>
+- Source and issues: <https://github.com/edureyalabs/rez_chat_sdk>
+- Integration guide for developers and coding agents: <https://api.rezonnence.com/v1/api/guide>
+
+## Licence
+
+MIT. Copyright (c) 2026 Rezonnence (Parasync Technologies Pvt Ltd). See `LICENSE`. This package is only the client and server glue: using it needs an executive agent and API key from Rezonnence.
+

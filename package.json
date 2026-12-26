@@ -2,13 +2,14 @@
   "name": "@rezonnence/chat",
   "version": "1.0.0",
   "description": "Chat with a Rezonnence executive agent from your own site or app: a server handler that keeps your API key private, and a chat UI that renders text, pictures, interactive pages and files.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "files": [
     "dist",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "exports": {
     ".": {
@@ -58,8 +59,20 @@
     "type": "git",
     "url": "git+https://github.com/edureyalabs/rez_chat_sdk.git"
   },
-  "homepage": "https://github.com/edureyalabs/rez_chat_sdk#readme",
+  "homepage": "https://rezonnence.com",
   "bugs": {
     "url": "https://github.com/edureyalabs/rez_chat_sdk/issues"
-  }
+  },
+  "author": {
+    "name": "Rezonnence (Parasync Technologies Pvt Ltd)",
+    "url": "https://rezonnence.com"
+  },
+  "keywords": [
+    "rezonnence",
+    "ai-agent",
+    "chat",
+    "chat-widget",
+    "sse",
+    "executive-agent"
+  ]
 }
