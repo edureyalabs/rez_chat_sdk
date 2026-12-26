@@ -1,7 +1,7 @@
 // Builds dist/: the ESM modules (client, server, react), their type declarations, and the script-tag bundle.
 import { build } from "esbuild";
 import { execSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist", { recursive: true });
@@ -19,3 +19,10 @@ for (const f of readdirSync("dist/types")) {
   writeFileSync(path, readFileSync(path, "utf8").replace(/(from "\.\/[^"]+)\.ts"/g, '$1.js"'));
 }
 console.log("chat.js", Math.round(statSync("dist/chat.js").size / 1024) + " KB");
+
+// Beside the backend's repository, the script-tag build is copied in, so the file the API serves is never out of date.
+const backend = "../rezobedb/app/static/sdk";
+if (existsSync(backend)) {
+  for (const f of ["chat.js", "chat.js.map"]) copyFileSync(`dist/${f}`, `${backend}/${f}`);
+  console.log("copied the script-tag build to", backend);
+}

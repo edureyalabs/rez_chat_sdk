@@ -31,7 +31,7 @@ import { RezonnenceChat } from "@rezonnence/chat/react";
 ```
 
 ```js
-import { mountChat } from "@rezonnence/chat";   // or the script tag: /v1/api/sdk/chat.js → RezonnenceChat.mount
+import { mountChat } from "@rezonnence/chat";   // or the script tag: https://cdn.jsdelivr.net/npm/@rezonnence/chat@1/dist/chat.js → RezonnenceChat.mount
 mountChat(element, { endpoint: "/api/rezonnence", colorScheme: "auto", theme: { accent: "#ff6600" } });
 ```
 
@@ -51,7 +51,9 @@ npm test          # markdown safety, sandbox, server handler, node adapter, chat
 npm run build     # dist/ and the script-tag bundle
 ```
 
-After a build, copy `dist/chat.js` and `dist/chat.js.map` to `rezobedb/app/static/sdk/`.
+`npm run build` also copies `dist/chat.js` and `dist/chat.js.map` into `../rezobedb/app/static/sdk/` when that repository sits beside this one. Commit that change in `rezobedb` when you release.
+
+`node scripts/smoke.mjs` checks a live agent end to end (see the top of the file for the environment variables).
 
 ## Links
 
