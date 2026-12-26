@@ -37,6 +37,23 @@ mountChat(element, { endpoint: "/api/rezonnence", colorScheme: "auto", theme: { 
 
 Draw messages inside your own components: `renderMessage(message, { fileUrl: client.fileUrl })`.
 
+### The working animation, in your own UI
+
+While the agent works, the chat shows a small drawing that suits the work (searching, reading, writing, running code) beside the agent's own note ("Running code (step 2 of 3)…"). It is exported, so a UI of your own can use the same one instead of copying it. The note is the `status` of the reply as it streams (`reply.status`, or the `{ status }` event).
+
+```tsx
+import { Working } from "@rezonnence/chat/react";
+{busy && <Working note={reply.status} />}      // no note yet: "Working on it…"
+```
+
+```js
+import { renderWorking, WORKING_CSS } from "@rezonnence/chat";   // script tag: RezonnenceChat.renderWorking, RezonnenceChat.WORKING_CSS
+const style = document.createElement("style"); style.textContent = WORKING_CSS; document.head.append(style);   // once
+list.append(renderWorking(document, note));                                                                    // replace it as the note changes
+```
+
+`workingGlyph(note)` gives just the drawing as SVG markup (for any framework, inside an element with the class `rz-glyph`), and `workingKind(note)` says which drawing a note gets. The colours follow `--rz-muted` and `--rz-fg` when you set them, otherwise the surrounding text; reduced-motion settings are respected.
+
 ## Security
 
 - The key is only ever in `createChatHandler`. The browser never sees it and never says who it is: the person's email comes from `user()`.

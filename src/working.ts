@@ -1,8 +1,11 @@
 /** The "it is working on it" line: a small drawing that moves to suit the kind of work, and the agent's own note
  *  ("Running code (step 2 of 3)…"). The notes come from the platform, so these words are the ones it uses. */
 
-type Kind = "think" | "search" | "read" | "write" | "send" | "code";
+/** The drawing for a kind of work. */
+export type WorkingKind = "think" | "search" | "read" | "write" | "send" | "code";
+type Kind = WorkingKind;
 
+/** Which drawing suits a note ("Running code (step 2 of 3)…" is `code`). Anything it does not recognise is `think`. */
 export function kindOf(note: string): Kind {
   if (/search|looking|find/i.test(note)) return "search";
   if (/running|code|script/i.test(note) && !/form|book/i.test(note)) return "code";
@@ -24,8 +27,8 @@ const GLYPH: Record<Kind, string> = {
 };
 
 export const WORKING_CSS = `
-.rz-working{display:flex;align-items:center;gap:8px;color:var(--rz-muted);font-size:14px}
-.rz-glyph{display:grid;place-items:center;width:22px;height:22px;flex:none;color:var(--rz-fg)}.rz-glyph svg{width:22px;height:22px}
+.rz-working{display:flex;align-items:center;gap:8px;color:var(--rz-muted,#6b7280);font-size:14px}
+.rz-glyph{display:grid;place-items:center;width:22px;height:22px;flex:none;color:var(--rz-fg,currentColor)}.rz-glyph svg{width:22px;height:22px}
 .g-search,.g-scan,.g-pencil,.g-fly,.g-code,.g-ink{transform-box:fill-box;transform-origin:center}
 .g-orbit{transform-box:view-box;transform-origin:12px 12px;animation:g-orbit 1.4s ease-in-out infinite}
 .g-search{animation:g-search 2.4s ease-in-out infinite}.g-scan{animation:g-scan 1.6s ease-in-out infinite}
@@ -41,6 +44,12 @@ export const WORKING_CSS = `
 @media (prefers-reduced-motion:reduce){.g-orbit,.g-search,.g-scan,.g-pencil,.g-ink,.g-fly,.g-code{animation:none}}
 `;
 
+/** The drawing as SVG markup, for any framework (set it as the inner HTML of an element with the class `rz-glyph`). It is fixed markup written
+ *  here: nothing from `note` ever reaches it, the note only picks which drawing. Needs WORKING_CSS to move. */
+export function workingGlyph(note?: string): string {
+  return GLYPH[kindOf(note ?? "")];
+}
+
 /** The working line for a note (or the default when there is none yet). Its text is set as text, never as markup. */
 export function renderWorking(doc: Document, note?: string): HTMLElement {
   const row = doc.createElement("div");
@@ -49,7 +58,7 @@ export function renderWorking(doc: Document, note?: string): HTMLElement {
   const glyph = doc.createElement("span");
   glyph.className = "rz-glyph";
   const holder = doc.createElement("template");
-  holder.innerHTML = GLYPH[kindOf(note ?? "")];
+  holder.innerHTML = workingGlyph(note);
   glyph.append(holder.content);
   const text = doc.createElement("span");
   text.textContent = note || "Working on it…";

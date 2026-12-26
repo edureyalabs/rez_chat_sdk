@@ -7,6 +7,8 @@ export type { RenderOptions } from "./render.ts";
 export { openLightbox, openPage } from "./lightbox.ts";
 export type { Page, Picture } from "./lightbox.ts";
 export { renderMarkdown } from "./markdown.ts";
+export { renderWorking, workingGlyph, kindOf as workingKind, WORKING_CSS } from "./working.ts";
+export type { WorkingKind } from "./working.ts";
 export { createSandboxFrame, sandboxDocument } from "./sandbox.ts";
 export { readEvents, Reply } from "./stream.ts";
 export { ChatError } from "./types.ts";

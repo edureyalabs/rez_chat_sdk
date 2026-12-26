@@ -2,8 +2,9 @@
 
 Versions follow semantic versioning: a patch (1.0.x) fixes things, a minor (1.x.0) adds things without breaking anything, and a major (x.0.0) may change how it is used. Within a major version, your code keeps working.
 
-## 1.2.1
-- A wide table now scrolls sideways inside the message instead of squeezing its columns and breaking words in the middle. A table keeps its natural width, the header row stays on one line, and a long text cell wraps at a readable width.
+## 1.3.0
+- The working animation is now yours to use in your own chat UI. `renderWorking(document, note)` returns the line, `workingGlyph(note)` the drawing as SVG markup, `WORKING_CSS` its styles, and `workingKind(note)` says which drawing a note gets. In React: `import { Working } from "@rezonnence/chat/react"` and `<Working note={reply.status} />`. The script-tag build has `RezonnenceChat.renderWorking` and `RezonnenceChat.WORKING_CSS`. Nothing changes for `mountChat` or `<RezonnenceChat>`.
+- Fix: a wide table scrolls sideways inside the message instead of squeezing its columns and breaking words in the middle. A table keeps its natural width, the header row stays on one line, and a long text cell wraps at a readable width.
 
 ## 1.2.0
 - A working line in the reply while the agent works: a small drawing that moves to suit the kind of work, and the agent's own note ("Running code (step 2 of 3)…"). It replaces the three dots and the bar under the chat.

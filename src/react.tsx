@@ -16,3 +16,6 @@ export function RezonnenceChat({ className, style, ...options }: RezonnenceChatP
   }, [options.endpoint, options.sessionId]);
   return <div ref={box} className={className} style={{ height: "100%", ...style }} />;
 }
+
+export { Working } from "./working-react.ts";
+export type { WorkingProps } from "./working-react.ts";
