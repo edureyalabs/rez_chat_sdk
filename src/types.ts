@@ -25,6 +25,17 @@ export interface SessionSummary {
   message_count: number;
 }
 
+/** What the owner set under Profile in the console. Use it for your own header and empty state; the chat reads it by itself. */
+export interface AgentProfile {
+  handle: string;
+  name: string;
+  /** The short description. */
+  description: string;
+  bio: string;
+  /** The picture (https), or null when the agent has none. */
+  avatar_url: string | null;
+}
+
 /** What a reply streams, one event at a time. */
 export type StreamEvent =
   | { user_message: number }

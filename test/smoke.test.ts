@@ -14,6 +14,7 @@ function api(options: { breakRead?: boolean } = {}) {
     const json = (o: unknown, st = 200) => { rs.writeHead(st, { "content-type": "application/json" }); rs.end(JSON.stringify(o)); };
     if (url.pathname === "/v1/api/guide") return rs.end("# the guide for an executive agent");
     if (rq.headers.authorization !== "Bearer rzk_good") return json({ detail: "no" }, 401);
+    if (url.pathname === "/v1/api/agent") return json({ handle: "acme", name: "Acme", description: "", bio: "", avatar_url: null });
     if (url.pathname === "/v1/api/sessions" && rq.method === "POST") return json({ session_id: ID });
     if (url.pathname === "/v1/api/sessions") return json({ sessions: [{ session_id: ID }], more: false });
     if (url.pathname.endsWith("/messages") && rq.method === "GET") {
@@ -35,8 +36,8 @@ test("the smoke script passes against a healthy API and says what it checked", a
   const r = await smoke({ base, key: "rzk_good", email: "a@x.co", otherEmail: "other@x.co", chart: true, log: (l: string) => lines.push(l) });
   s.close();
   assert.equal(r.ok, true);
-  assert.equal(r.results.length, 8);
-  assert.match(lines.join("\n"), /All 8 checks passed/);
+  assert.equal(r.results.length, 9);
+  assert.match(lines.join("\n"), /All 9 checks passed/);
 });
 
 test("it fails loudly and names the step when something is wrong", async () => {

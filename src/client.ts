@@ -1,5 +1,5 @@
 import { readEvents } from "./stream.ts";
-import { ChatError, type Message, type SessionSummary, type StreamEvent } from "./types.ts";
+import { ChatError, type AgentProfile, type Message, type SessionSummary, type StreamEvent } from "./types.ts";
 
 export interface ClientOptions {
   /** Where your server mounts the chat handler, e.g. "/api/rezonnence". */
@@ -11,6 +11,8 @@ export interface ClientOptions {
 }
 
 export interface Client {
+  /** The agent's name, short description, bio and picture. */
+  agent(): Promise<AgentProfile>;
   sessions(opts?: { limit?: number; offset?: number }): Promise<{ sessions: SessionSummary[]; more: boolean }>;
   createSession(): Promise<{ session_id: string; started_at: string }>;
   messages(sessionId: string, opts?: { limit?: number; before?: number }): Promise<{ messages: Message[]; more: boolean }>;
@@ -66,6 +68,7 @@ export function createClient(options: ClientOptions): Client {
   };
 
   return {
+    agent: () => json("/agent"),
     sessions: (o = {}) => json(`/sessions${query({ limit: o.limit, offset: o.offset })}`),
     createSession: () => json("/sessions", { method: "POST", headers: { ...GUARD, "content-type": "application/json" }, body: "{}" }),
     messages: (id, o = {}) => json(`/sessions/${encodeURIComponent(id)}/messages${query({ limit: o.limit, before: o.before })}`),

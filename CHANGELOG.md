@@ -2,6 +2,10 @@
 
 Versions follow semantic versioning: a patch (1.0.x) fixes things, a minor (1.x.0) adds things without breaking anything, and a major (x.0.0) may change how it is used. Within a major version, your code keeps working.
 
+## 1.1.0
+- The chat shows the agent's own picture, name and short description (from its Profile in the console) in its top bar, and introduces the agent in an empty chat. Turn it off with `agent: false`, or set `title` / `emptyText` to use your own words. `onAgent` gives you the profile for your own header.
+- `client.agent()` and the server route `GET {mount}/agent`. `smoke.mjs` checks the profile too.
+
 ## 1.0.0
 - First release: the server handler (`@rezonnence/chat/server`), the chat (`mount`, React component), `renderMessage`, `createClient`, and the script-tag build.
 - `startWith: "latest"` reopens the person's most recent chat.

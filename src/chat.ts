@@ -2,7 +2,7 @@ import { createClient, type Client, type ClientOptions } from "./client.ts";
 import { renderMessage } from "./render.ts";
 import { Reply } from "./stream.ts";
 import { CSS } from "./styles.ts";
-import { ChatError, type Message, type SessionSummary } from "./types.ts";
+import { ChatError, type AgentProfile, type Message, type SessionSummary } from "./types.ts";
 
 export type ThemeKey = "accent" | "accent-fg" | "bg" | "fg" | "muted" | "border" | "soft" | "user-bg" | "user-fg" | "radius" | "font" | "height";
 
@@ -13,8 +13,12 @@ export interface ChatOptions extends ClientOptions {
   startWith?: "new" | "latest";
   /** Show the list of earlier chats and a New chat button. Default true. */
   sessions?: boolean;
-  /** Heading in the chat's top bar. Pass "" for none. */
+  /** Heading in the chat's top bar. Without it, the agent's own name. Pass "" for none. */
   title?: string;
+  /** Show the agent's picture, name and description from its Profile (read once, by itself). Default true; false asks nothing. */
+  agent?: boolean;
+  /** Called once the agent's profile has been read, for your own header or page. */
+  onAgent?: (agent: AgentProfile) => void;
   placeholder?: string;
   emptyText?: string;
   /** "light" (default), "dark", or "auto" to follow the visitor's device. */
@@ -61,9 +65,16 @@ export function mountChat(container: HTMLElement, options: ChatOptions): Chat {
   const shell = el("div", "rz");
   shell.setAttribute("part", "chat");
   const head = el("div", "rz-head");
+  const avatar = el("img", "rz-avatar");
+  avatar.alt = "";
+  avatar.hidden = true;
+  const titles = el("span", "rz-titles");
   const title = el("span", "rz-title");
   title.textContent = options.title ?? "Chat";
-  head.append(title);
+  const subtitle = el("span", "rz-subtitle");
+  subtitle.hidden = true;
+  titles.append(title, subtitle);
+  head.append(avatar, titles);
   const chatsButton = button("Chats", "rz-btn");
   const newButton = button("New chat", "rz-btn");
   if (showSessions) head.append(chatsButton, newButton);
@@ -88,6 +99,7 @@ export function mountChat(container: HTMLElement, options: ChatOptions): Chat {
   root.append(shell);
   container.append(host);
 
+  let profile: AgentProfile | null = null;
   let sessionId: string | null = options.sessionId ?? null;
   let messages: Message[] = [];
   let older: { more: boolean; before: number | null } = { more: false, before: null };
@@ -132,8 +144,25 @@ export function mountChat(container: HTMLElement, options: ChatOptions): Chat {
       log.append(more);
     }
     if (!messages.length && !working) {
-      const empty = el("p", "rz-empty");
-      empty.textContent = options.emptyText ?? "Ask anything to get started.";
+      const empty = el("div", "rz-empty");
+      if (profile && options.emptyText === undefined) {
+        // The agent introduces itself: its picture, name and what the owner wrote about it.
+        if (profile.avatar_url && /^https:\/\//i.test(profile.avatar_url)) {
+          const big = el("img", "rz-avatar rz-avatar-big");
+          big.src = profile.avatar_url;
+          big.alt = "";
+          big.referrerPolicy = "no-referrer";
+          empty.append(big);
+        }
+        const who = doc.createElement("strong");
+        who.textContent = profile.name;
+        empty.append(who);
+        const about = profile.bio || profile.description;
+        if (about) empty.append(Object.assign(doc.createElement("p"), { textContent: about }));
+        empty.append(Object.assign(doc.createElement("p"), { className: "rz-hint", textContent: "Ask anything to get started." }));
+      } else {
+        empty.textContent = options.emptyText ?? "Ask anything to get started.";
+      }
       log.append(empty);
     }
     for (const m of messages) {
@@ -248,7 +277,7 @@ export function mountChat(container: HTMLElement, options: ChatOptions): Chat {
     if (panel) return closePanel();
     const p = el("div", "rz-panel");
     const bar = el("div", "rz-head");
-    const t = el("span", "rz-title");
+    const t = el("span", "rz-title rz-grow");
     t.textContent = "Earlier chats";
     const close = button("Close", "rz-btn");
     close.addEventListener("click", closePanel);
@@ -401,6 +430,28 @@ export function mountChat(container: HTMLElement, options: ChatOptions): Chat {
     if (e.key === "Escape" && panel) closePanel();
   }
 
+  /** The agent's profile, for the top bar and the empty chat. A failure here is not worth interrupting anyone for. */
+  async function loadAgent(): Promise<void> {
+    try {
+      profile = await client.agent();
+    } catch {
+      return;
+    }
+    if (!alive) return;
+    if (options.title === undefined) title.textContent = profile.name;
+    if (profile.description && options.title !== "") {
+      subtitle.textContent = profile.description;
+      subtitle.hidden = false;
+    }
+    if (profile.avatar_url && /^https:\/\//i.test(profile.avatar_url)) {
+      avatar.src = profile.avatar_url;
+      avatar.referrerPolicy = "no-referrer";
+      avatar.hidden = false;
+    }
+    options.onAgent?.(profile);
+    if (!messages.length && !working) draw(false);
+  }
+
   /** Coming back: the person's latest chat, if they have one. */
   async function openLatest(): Promise<void> {
     try {
@@ -412,6 +463,7 @@ export function mountChat(container: HTMLElement, options: ChatOptions): Chat {
   }
 
   draw(false);
+  if (options.agent !== false) void loadAgent();
   if (sessionId) void open(sessionId);
   else if (options.startWith === "latest") void openLatest();
 

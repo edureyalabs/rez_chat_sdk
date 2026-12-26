@@ -49,6 +49,11 @@ export async function smoke({ base = "https://api.rezonnence.com", key, email, o
   try {
     await step("the guide is served", async () => { const t = await (await need(await fetch(`${base}/v1/api/guide`))).text(); if (!t.includes("executive agent")) throw new Error("unexpected guide"); });
     await step("a wrong key is refused", async () => { await need(await fetch(`${base}/v1/api/sessions`, { method: "POST", headers: { authorization: "Bearer rzk_wrong", "content-type": "application/json" }, body: JSON.stringify({ user_email: email }) }), 401); });
+    await step("the agent's profile is served", async () => {
+      const a = await (await need(await call("/v1/api/agent"))).json();
+      if (!a.name || !a.handle) throw new Error("no name in the profile");
+      return `${a.name}${a.avatar_url ? ", with a picture" : ", no picture set"}`;
+    });
     await step("a session is made for the person", async () => {
       sessionId = (await (await need(await call("/v1/api/sessions", { method: "POST", body: JSON.stringify({ user_email: email }) }))).json()).session_id;
       return sessionId;

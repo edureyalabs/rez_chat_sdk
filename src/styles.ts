@@ -8,13 +8,19 @@ export const CSS = `
 [hidden]{display:none!important}
 .rz{display:flex;flex-direction:column;height:var(--rz-height);min-height:320px;background:var(--rz-bg);color:var(--rz-fg);font:15px/1.5 var(--rz-font);border:1px solid var(--rz-border);border-radius:var(--rz-radius);overflow:hidden;position:relative}
 .rz-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--rz-border)}
-.rz-title{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rz-titles{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.rz-title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rz-grow{flex:1}
+.rz-subtitle{font-size:12px;color:var(--rz-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rz-avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none;background:#fff;border:1px solid var(--rz-border)}
+.rz-avatar-big{width:72px;height:72px;margin-bottom:8px}
 button{font:inherit;color:inherit;cursor:pointer}
 .rz-btn{background:transparent;border:1px solid var(--rz-border);border-radius:999px;padding:4px 12px;font-size:13px}
 .rz-btn:hover{background:var(--rz-soft)}
 .rz-btn:focus-visible,.rz-send:focus-visible,textarea:focus-visible,.rz-row:focus-visible{outline:2px solid var(--rz-accent);outline-offset:2px}
 .rz-log{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
-.rz-empty{margin:auto;text-align:center;color:var(--rz-muted);max-width:30ch}
+.rz-empty{margin:auto;text-align:center;color:var(--rz-muted);max-width:34ch;display:flex;flex-direction:column;align-items:center}
+.rz-empty strong{color:var(--rz-fg);font-size:16px}.rz-empty p{margin:.4em 0 0}.rz-hint{font-size:13px}
 .rz-msg{display:flex;flex-direction:column;max-width:100%}
 .rz-user{align-items:flex-end}.rz-assistant{align-items:flex-start}
 .rz-bubble{max-width:min(46rem,92%);min-width:0;border-radius:var(--rz-radius);padding:9px 13px;overflow-wrap:anywhere}

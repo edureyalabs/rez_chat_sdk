@@ -8,4 +8,4 @@ export { renderMarkdown } from "./markdown.ts";
 export { createSandboxFrame, sandboxDocument } from "./sandbox.ts";
 export { readEvents, Reply } from "./stream.ts";
 export { ChatError } from "./types.ts";
-export type { Card, Message, SessionSummary, StreamEvent } from "./types.ts";
+export type { AgentProfile, Card, Message, SessionSummary, StreamEvent } from "./types.ts";

@@ -28,6 +28,7 @@ type Handler = ((request: Request) => Promise<Response>) & { GET: Handler; POST:
 
 const ID = "[0-9a-fA-F-]{36}";
 const ROUTES = {
+  agent: new RegExp(`/agent$`),
   sessions: new RegExp(`/sessions$`),
   messages: new RegExp(`/sessions/(${ID})/messages$`),
   file: new RegExp(`/files/(${ID})$`),
@@ -100,7 +101,7 @@ export function createChatHandler(options: ChatHandlerOptions): Handler {
     const path = new URL(request.url).pathname.replace(/\/+$/, "");
     const method = request.method.toUpperCase();
     const route =
-      (ROUTES.messages.exec(path) && "messages") || (ROUTES.sessions.test(path) && "sessions") || (ROUTES.file.exec(path) && "file") || null;
+      (ROUTES.messages.exec(path) && "messages") || (ROUTES.sessions.test(path) && "sessions") || (ROUTES.file.exec(path) && "file") || (ROUTES.agent.test(path) && "agent") || null;
     if (!route) return fail(404, "Not found.");
     if (method !== "GET" && method !== "POST") return fail(405, "Method not allowed.");
     if (!sameSite(request, allowed)) return fail(403, "Cross-site requests are not allowed.");
@@ -119,6 +120,10 @@ export function createChatHandler(options: ChatHandlerOptions): Handler {
     if (!email || email.length > 254 || !email.includes("@")) return fail(401, "Please sign in to chat.");
 
     try {
+      if (route === "agent") {
+        if (method !== "GET") return fail(405, "Method not allowed.");
+        return relay(await upstream("/v1/api/agent", { quick: true }));
+      }
       if (route === "sessions") {
         if (method === "POST") return relay(await upstream("/v1/api/sessions", { method: "POST", quick: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ user_email: email }) }));
         const q = new URL(request.url).searchParams;

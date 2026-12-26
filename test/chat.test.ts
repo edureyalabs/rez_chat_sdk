@@ -15,7 +15,7 @@ function run(routes: (url: string, init: RequestInit) => Response | Promise<Resp
   doc.body.append(box);
   const calls: { url: string; method: string; body: string; headers: Record<string, string> }[] = [];
   const chat = mountChat(box, {
-    endpoint: "/api/rz", ...opts,
+    endpoint: "/api/rz", agent: false, ...opts,
     fetch: (async (url: string, init: RequestInit = {}) => {
       calls.push({ url, method: init.method ?? "GET", body: String(init.body ?? ""), headers: Object.fromEntries(new Headers(init.headers).entries()) });
       return routes(url, init);
@@ -160,4 +160,41 @@ test("with no earlier chat, startWith latest simply starts an empty one", async 
   await until(() => calls.length === 1);
   await tick(30);
   assert.match(q(".rz-empty").textContent ?? "", /get started/);
+});
+
+const PROFILE = { handle: "acme", name: "Acme Assistant", description: "Your HR helper", bio: "I answer questions about leave and payroll.", avatar_url: "https://img.test/a.webp" };
+
+test("the agent's own name, picture and description fill the top bar, and it introduces itself in an empty chat", async () => {
+  const seen: unknown[] = [];
+  const { q, root, calls } = run((url) => (url.endsWith("/agent") ? json(PROFILE) : json({})), { agent: true, onAgent: (a: unknown) => seen.push(a) });
+  await until(() => seen.length === 1);
+  assert.equal(calls[0]!.url, "/api/rz/agent");
+  assert.equal(q(".rz-title").textContent, "Acme Assistant");
+  assert.equal(q(".rz-subtitle").textContent, "Your HR helper");
+  assert.equal(q<HTMLImageElement>(".rz-head .rz-avatar").getAttribute("src"), "https://img.test/a.webp");
+  assert.equal(q<HTMLElement>(".rz-head .rz-avatar").hidden, false);
+  assert.equal(q(".rz-empty strong").textContent, "Acme Assistant");
+  assert.match(q(".rz-empty").textContent ?? "", /leave and payroll/);
+  assert.equal(root.querySelector(".rz-empty img")?.getAttribute("src"), "https://img.test/a.webp");
+});
+
+test("a title or empty text you set wins over the profile, and a picture that is not https is never shown", async () => {
+  const { q, calls } = run((url) => (url.endsWith("/agent") ? json({ ...PROFILE, avatar_url: "javascript:alert(1)" }) : json({})), { agent: true, title: "Ask HR", emptyText: "Type here." });
+  await until(() => calls.length === 1);
+  await tick(40);
+  assert.equal(q(".rz-title").textContent, "Ask HR");
+  assert.equal(q<HTMLElement>(".rz-head .rz-avatar").hidden, true);
+  assert.equal(q<HTMLImageElement>(".rz-head .rz-avatar").getAttribute("src"), null);
+  assert.equal(q(".rz-empty").textContent, "Type here.");
+});
+
+test("if the profile cannot be read the chat still works, and agent:false asks nothing", async () => {
+  const { q, calls } = run(() => json({ detail: "nope" }, 502), { agent: true });
+  await until(() => calls.length === 1);
+  await tick(40);
+  assert.equal(q(".rz-title").textContent, "Chat");
+  assert.ok(q<HTMLElement>(".rz-error").hidden, "no error is shown for a missing profile");
+  const off = run(() => json({}), { agent: false });
+  await tick(30);
+  assert.equal(off.calls.length, 0);
 });

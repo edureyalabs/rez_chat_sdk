@@ -177,3 +177,18 @@ test("the node adapter streams through a real server", async () => {
     mine.close(); upstream.close(); mine.closeAllConnections?.(); upstream.closeAllConnections?.();
   }
 });
+
+test("the agent's profile is relayed, to signed-in people only, read-only", async () => {
+  const profile = { handle: "acme", name: "Acme", description: "d", bio: "b", avatar_url: null };
+  const { handler, seen } = setup(() => ok(profile));
+  const res = await handler(req("/agent"));
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), profile);
+  assert.equal(seen[0]!.url, "https://api.test/v1/api/agent");
+  assert.equal(seen[0]!.headers.authorization, `Bearer ${KEY}`);
+  assert.equal((await handler(req("/agent", { method: "POST", json: {} }))).status, 405);
+  const none = setup(() => ok(profile), () => null);
+  assert.equal((await none.handler(req("/agent"))).status, 401);
+  assert.equal(none.seen.length, 0);
+  assert.equal((await handler(req("/agent", { headers: { "sec-fetch-site": "cross-site" } }))).status, 403);
+});
