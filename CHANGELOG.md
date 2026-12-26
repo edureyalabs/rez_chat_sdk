@@ -2,6 +2,9 @@
 
 Versions follow semantic versioning: a patch (1.0.x) fixes things, a minor (1.x.0) adds things without breaking anything, and a major (x.0.0) may change how it is used. Within a major version, your code keeps working.
 
+## 1.2.1
+- A wide table now scrolls sideways inside the message instead of squeezing its columns and breaking words in the middle. A table keeps its natural width, the header row stays on one line, and a long text cell wraps at a readable width.
+
 ## 1.2.0
 - A working line in the reply while the agent works: a small drawing that moves to suit the kind of work, and the agent's own note ("Running code (step 2 of 3)…"). It replaces the three dots and the bar under the chat.
 - Pictures size to their own shape: one is shown large, several as a tidy grid. A click opens a full-screen viewer (arrow keys, Esc, click outside). `lightbox: false` keeps plain links; `onImage(pictures, index)` lets you use your own modal; `openLightbox(pictures, index)` is exported for any other use.

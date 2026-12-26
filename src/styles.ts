@@ -35,8 +35,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .rz-text pre{margin:.6em 0;padding:10px 12px;background:rgba(127,127,127,.14);border-radius:8px;overflow-x:auto}.rz-text pre code{background:none;padding:0}
 .rz-text blockquote{margin:.6em 0;padding:.1em .9em;border-left:3px solid var(--rz-border);color:var(--rz-muted)}
 .rz-text hr{border:0;border-top:1px solid var(--rz-border);margin:.8em 0}
-.rz-table{overflow-x:auto;margin:.6em 0}.rz-text table{border-collapse:collapse;font-size:.93em}
-.rz-text th,.rz-text td{border:1px solid var(--rz-border);padding:5px 9px;text-align:left;vertical-align:top}.rz-text th{background:rgba(127,127,127,.12)}
+.rz-table{overflow-x:auto;max-width:100%;margin:.6em 0;-webkit-overflow-scrolling:touch}
+/* A table keeps its natural width and scrolls sideways in its wrapper. The bubble's overflow-wrap:anywhere must not reach the cells: it would let the table shrink to any width and break words in the middle instead. */
+.rz-text table{border-collapse:collapse;font-size:.93em;width:max-content;min-width:100%;overflow-wrap:normal;word-break:normal}
+.rz-text th,.rz-text td{border:1px solid var(--rz-border);padding:5px 9px;text-align:left;vertical-align:top;overflow-wrap:normal}.rz-text th{background:rgba(127,127,127,.12);white-space:nowrap}
+.rz-text td{max-width:24rem}
 .rz-images{list-style:none;margin:0;padding:0}
 .rz-images a{display:block;line-height:0;border-radius:10px;overflow:hidden;border:1px solid var(--rz-border);background:var(--rz-bg);cursor:zoom-in}
 .rz-images a:focus-visible{outline:2px solid var(--rz-accent);outline-offset:2px}
