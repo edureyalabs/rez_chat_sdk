@@ -52,5 +52,13 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/edureyalabs/rez_chat_sdk.git"
+  },
+  "homepage": "https://github.com/edureyalabs/rez_chat_sdk#readme",
+  "bugs": {
+    "url": "https://github.com/edureyalabs/rez_chat_sdk/issues"
   }
 }
