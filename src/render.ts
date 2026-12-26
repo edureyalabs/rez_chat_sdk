@@ -7,6 +7,9 @@ export interface RenderOptions {
   fileUrl?: (fileId: string) => string;
   /** The document to build in. */
   document?: Document;
+  /** Called when a picture is clicked, with every picture of its card and the one clicked. Without it a picture is a plain
+   *  link that opens in a new tab. Return nothing; the chat passes its viewer (or your own function) here. */
+  onImage?: (pictures: { src: string; alt: string }[], index: number) => void;
 }
 
 const MARKER = /⟦block:(\d+)⟧/;
@@ -21,26 +24,39 @@ export function renderCard(card: Card, opts: RenderOptions = {}): HTMLElement | 
   const doc = opts.document ?? document;
   if (card.type === "images") {
     const list = doc.createElement("ul");
-    list.className = "rz-images";
     list.setAttribute("aria-label", "Pictures");
+    const shown: { src: string; alt: string }[] = [];
     for (const image of (card as Extract<Card, { type: "images" }>).images) {
       const src = image.file_id ? opts.fileUrl?.(image.file_id) : image.url && https(image.url) ? image.url : undefined;
-      if (!src) continue;
+      if (src) shown.push({ src, alt: image.caption ?? "" });
+    }
+    if (!shown.length) return null;
+    // One picture is shown large, in its own proportions; several as even thumbnails.
+    list.className = shown.length === 1 ? "rz-images rz-one" : "rz-images rz-many";
+    shown.forEach((pic, index) => {
       const li = doc.createElement("li");
       const a = doc.createElement("a");
-      a.href = src;
+      a.href = pic.src;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
+      a.title = pic.alt ? `${pic.alt} (click to enlarge)` : "Click to enlarge";
       const img = doc.createElement("img");
-      img.src = src;
-      img.alt = image.caption ?? "";
+      img.src = pic.src;
+      img.alt = pic.alt;
       img.loading = "lazy";
       img.referrerPolicy = "no-referrer";
       a.append(img);
+      if (opts.onImage) {
+        a.addEventListener("click", (e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // a new-tab click still opens the original
+          e.preventDefault();
+          opts.onImage!(shown, index);
+        });
+      }
       li.append(a);
       list.append(li);
-    }
-    return list.childElementCount ? list : null;
+    });
+    return list;
   }
   if (card.type === "html") {
     const page = card as Extract<Card, { type: "html" }>;

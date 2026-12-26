@@ -1,5 +1,7 @@
 import { createClient, type Client, type ClientOptions } from "./client.ts";
+import { openLightbox } from "./lightbox.ts";
 import { renderMessage } from "./render.ts";
+import { renderWorking, WORKING_CSS } from "./working.ts";
 import { Reply } from "./stream.ts";
 import { CSS } from "./styles.ts";
 import { ChatError, type AgentProfile, type Message, type SessionSummary } from "./types.ts";
@@ -17,6 +19,11 @@ export interface ChatOptions extends ClientOptions {
   title?: string;
   /** Show the agent's picture, name and description from its Profile (read once, by itself). Default true; false asks nothing. */
   agent?: boolean;
+  /** A picture opens in a full-screen viewer when clicked (arrow keys step through several, Esc closes). Default true; false leaves
+   *  pictures as plain links that open in a new tab. */
+  lightbox?: boolean;
+  /** Use your own viewer instead: called with every picture of the card and the index clicked. Takes the place of the built-in one. */
+  onImage?: (pictures: { src: string; alt: string }[], index: number) => void;
   /** Called once the agent's profile has been read, for your own header or page. */
   onAgent?: (agent: AgentProfile) => void;
   placeholder?: string;
@@ -52,6 +59,7 @@ export function mountChat(container: HTMLElement, options: ChatOptions): Chat {
   const doc = container.ownerDocument;
   const client: Client = createClient(options);
   const showSessions = options.sessions !== false;
+  const onImage = options.onImage ?? (options.lightbox === false ? undefined : (pictures: { src: string; alt: string }[], index: number) => { openLightbox(pictures, index, doc); });
 
   const host = doc.createElement("div");
   host.style.height = "100%";
@@ -59,7 +67,7 @@ export function mountChat(container: HTMLElement, options: ChatOptions): Chat {
   for (const [key, value] of Object.entries(options.theme ?? {})) host.style.setProperty(`--rz-${key}`, String(value));
   const root = host.attachShadow({ mode: "open" });
   const style = doc.createElement("style");
-  style.textContent = CSS;
+  style.textContent = CSS + WORKING_CSS;
   root.append(style);
 
   const shell = el("div", "rz");
@@ -166,22 +174,20 @@ export function mountChat(container: HTMLElement, options: ChatOptions): Chat {
       log.append(empty);
     }
     for (const m of messages) {
-      const node = renderMessage(m, { fileUrl, document: doc });
+      const node = renderMessage(m, { fileUrl, document: doc, onImage });
       if (m.failed) node.classList.add("rz-failed");
       log.append(node);
     }
     if (working) {
       // While it is being written: the words so far. Its pictures, pages and files appear when it is complete.
-      const node = renderMessage({ role: "assistant", content: working.text.replace(MARKERS, ""), blocks: [] }, { fileUrl, document: doc });
-      if (!working.text.replace(MARKERS, "").trim()) {
-        const dots = el("span", "rz-dots");
-        dots.setAttribute("role", "presentation");
-        for (let i = 0; i < 3; i++) dots.append(doc.createElement("i"));
-        (node.querySelector(".rz-bubble") ?? node).append(dots);
-      }
+      const node = renderMessage({ role: "assistant", content: working.text.replace(MARKERS, ""), blocks: [] }, { fileUrl, document: doc, onImage });
+      const bubble = node.querySelector(".rz-bubble") ?? node;
+      const wording = working.text.replace(MARKERS, "").trim();
+      // Nothing written yet: show what it is doing. Once words arrive they take over, unless it announces more work.
+      if (!wording || working.status) bubble.append(renderWorking(doc, working.status));
       log.append(node);
     }
-    status.textContent = working?.status ?? (reconnecting ? "Reconnecting…" : "");
+    status.textContent = reconnecting ? "Reconnecting…" : "";
     if (follow) toBottom();
   }
 

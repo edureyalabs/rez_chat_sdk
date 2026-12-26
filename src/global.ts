@@ -2,6 +2,7 @@
 import { mountChat } from "./chat.ts";
 import { createClient } from "./client.ts";
 import { renderMarkdown } from "./markdown.ts";
+import { openLightbox } from "./lightbox.ts";
 import { renderCard, renderMessage } from "./render.ts";
 
-(globalThis as unknown as { RezonnenceChat: unknown }).RezonnenceChat = { mount: mountChat, createClient, renderMessage, renderCard, renderMarkdown };
+(globalThis as unknown as { RezonnenceChat: unknown }).RezonnenceChat = { mount: mountChat, createClient, renderMessage, renderCard, renderMarkdown, openLightbox };

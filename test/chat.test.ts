@@ -198,3 +198,117 @@ test("if the profile cannot be read the chat still works, and agent:false asks n
   await tick(30);
   assert.equal(off.calls.length, 0);
 });
+
+// ---- the working line, and pictures
+const gate = () => { let open!: () => void; const p = new Promise<void>((r) => (open = r)); return { p, open }; };
+
+test("while the agent works, its note is shown in the reply with a moving picture, and it goes when the reply is done", async () => {
+  const hold = gate();
+  const { q, send, root } = run((url, init) => {
+    if (init.method === "POST" && url.endsWith("/sessions")) return json({ session_id: ID, started_at: "x" });
+    const body = new ReadableStream({
+      async start(c) {
+        const enc = new TextEncoder();
+        c.enqueue(enc.encode(sse({ user_message: 1 }, { status: "Running code (step 2 of 3)…" })));
+        await hold.p;
+        c.enqueue(enc.encode(sse({ delta: "Done." }, { done: true, message_id: 2 })));
+        c.close();
+      },
+    });
+    return new Response(body, { headers: { "content-type": "text/event-stream" } });
+  });
+  send("go");
+  await until(() => root.querySelector(".rz-working span:last-child")?.textContent === "Running code (step 2 of 3)…");
+  assert.ok(q(".rz-working .rz-glyph svg .g-code"), "code work has its own drawing");
+  assert.equal(q(".rz-working").getAttribute("role"), "status");
+  assert.equal(q(".rz-status").textContent, "", "the note lives in the reply, not in a bar under it");
+  hold.open();
+  await until(() => root.querySelector(".rz-working") === null && (q(".rz-assistant").textContent ?? "").includes("Done."));
+});
+
+test("before any note arrives there is still a working line, and a note's words are never read as markup", async () => {
+  const hold = gate();
+  const { q, send, root } = run((url, init) => {
+    if (init.method === "POST" && url.endsWith("/sessions")) return json({ session_id: ID, started_at: "x" });
+    const body = new ReadableStream({
+      async start(c) {
+        const enc = new TextEncoder();
+        c.enqueue(enc.encode(sse({ user_message: 1 })));
+        await tick(60);
+        c.enqueue(enc.encode(sse({ status: "<img src=x onerror=alert(1)> Searching…" })));
+        await hold.p;
+        c.enqueue(enc.encode(sse({ delta: "ok" }, { done: true, message_id: 2 })));
+        c.close();
+      },
+    });
+    return new Response(body, { headers: { "content-type": "text/event-stream" } });
+  });
+  send("go");
+  await until(() => root.querySelector(".rz-working") !== null);
+  assert.equal(q(".rz-working span:last-child").textContent, "Working on it…");
+  await until(() => (q(".rz-working span:last-child").textContent ?? "").includes("Searching"));
+  assert.equal(root.querySelectorAll(".rz-working img").length, 0, "the note is text");
+  assert.ok(q(".rz-working .g-search"));
+  hold.open();
+  await until(() => root.querySelector(".rz-working") === null);
+});
+
+const PICS = (n: number) => ({ type: "images", images: Array.from({ length: n }, (_, i) => ({ file_id: `p${i}`, caption: `Chart ${i + 1}` })) });
+const withPictures = (n: number) => (url: string, init: RequestInit) => {
+  if (init.method === "POST" && url.endsWith("/sessions")) return json({ session_id: ID, started_at: "x" });
+  return stream({ user_message: 1 }, { delta: "Here." }, { block: PICS(n) }, { delta: "⟦block:0⟧" }, { done: true, message_id: 2 });
+};
+const viewer = () => [...doc.body.children].find((n) => n.shadowRoot?.querySelector(".lb")) as HTMLElement | undefined;
+
+test("one picture is large, several are a grid, and a click opens the viewer: arrows step, Esc and a click outside close it", async () => {
+  const one = run(withPictures(1));
+  one.send("pic");
+  await until(() => one.root.querySelector(".rz-images") !== null);
+  assert.ok(one.q(".rz-images").classList.contains("rz-one"));
+
+  const { q, send, root } = run(withPictures(3));
+  send("pics");
+  await until(() => root.querySelector(".rz-images") !== null);
+  assert.ok(q(".rz-images").classList.contains("rz-many"));
+  assert.equal(root.querySelectorAll(".rz-images img").length, 3);
+  assert.equal(viewer(), undefined);
+
+  root.querySelectorAll<HTMLAnchorElement>(".rz-images a")[1]!.click();
+  const lb = viewer()!.shadowRoot!;
+  assert.equal(lb.querySelector("img")!.getAttribute("src"), "/api/rz/files/p1");
+  assert.match(lb.querySelector(".cap")!.textContent!, /Chart 2 \(2 of 3\)/);
+  doc.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  assert.equal(lb.querySelector("img")!.getAttribute("src"), "/api/rz/files/p2");
+  doc.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  assert.equal(lb.querySelector("img")!.getAttribute("src"), "/api/rz/files/p0", "it wraps round");
+  doc.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert.equal(viewer(), undefined, "Esc closes it");
+
+  root.querySelectorAll<HTMLAnchorElement>(".rz-images a")[0]!.click();
+  const again = viewer()!.shadowRoot!;
+  again.querySelector<HTMLElement>(".lb")!.click();
+  assert.equal(viewer(), undefined, "a click outside the picture closes it");
+  root.querySelectorAll<HTMLAnchorElement>(".rz-images a")[0]!.click();
+  viewer()!.shadowRoot!.querySelector<HTMLButtonElement>(".close")!.click();
+  assert.equal(viewer(), undefined, "so does Close");
+});
+
+test("a site can use its own viewer, or turn the built-in one off", async () => {
+  const seen: unknown[] = [];
+  const own = run(withPictures(2), { onImage: (pics: unknown, i: number) => seen.push([pics, i]) });
+  own.send("p");
+  await until(() => own.root.querySelector(".rz-images") !== null);
+  own.root.querySelectorAll<HTMLAnchorElement>(".rz-images a")[1]!.click();
+  assert.equal(viewer(), undefined, "the built-in viewer stays closed");
+  assert.deepEqual(seen, [[[{ src: "/api/rz/files/p0", alt: "Chart 1" }, { src: "/api/rz/files/p1", alt: "Chart 2" }], 1]]);
+
+  const off = run(withPictures(1), { lightbox: false });
+  off.send("p");
+  await until(() => off.root.querySelector(".rz-images") !== null);
+  const a = off.q<HTMLAnchorElement>(".rz-images a");
+  const ev = new dom.window.MouseEvent("click", { bubbles: true, cancelable: true });
+  a.dispatchEvent(ev);
+  assert.equal(ev.defaultPrevented, false, "a plain link: opens the picture in a new tab");
+  assert.equal(a.target, "_blank");
+  assert.equal(viewer(), undefined);
+});

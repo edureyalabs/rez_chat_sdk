@@ -78,3 +78,16 @@ test("a user's words are text, never markup", () => {
   assert.equal(m.querySelector("img"), null);
   assert.equal(m.textContent, "<img src=x onerror=alert(1)>");
 });
+
+test("openLightbox shows only safe picture addresses", async () => {
+  const { openLightbox } = await import("../src/lightbox.ts");
+  const doc = (await import("./dom.ts")).browser().window.document;
+  const count = () => [...doc.body.children].filter((n) => n.shadowRoot?.querySelector(".lb")).length;
+  assert.equal(typeof openLightbox([{ src: "javascript:alert(1)" }, { src: "http://x.test/a.png" }], 0, doc), "function");
+  assert.equal(count(), 0, "nothing safe to show, so nothing opens");
+  const close = openLightbox([{ src: "https://x.test/a.png", alt: "A" }, { src: "data:image/png;base64,AAAA" }], 5, doc);
+  assert.equal(count(), 1);
+  close();
+  assert.equal(count(), 0);
+  close();
+});
