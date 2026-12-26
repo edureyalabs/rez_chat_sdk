@@ -10,6 +10,8 @@ export interface RenderOptions {
   /** Called when a picture is clicked, with every picture of its card and the one clicked. Without it a picture is a plain
    *  link that opens in a new tab. Return nothing; the chat passes its viewer (or your own function) here. */
   onImage?: (pictures: { src: string; alt: string }[], index: number) => void;
+  /** Called when a page card's Expand button is pressed, with the page. Without it a page card has no Expand button. */
+  onPage?: (page: { html: string; title: string }) => void;
 }
 
 const MARKER = /⟦block:(\d+)⟧/;
@@ -63,9 +65,21 @@ export function renderCard(card: Card, opts: RenderOptions = {}): HTMLElement | 
     if (typeof page.html !== "string" || !page.html) return null;
     const figure = doc.createElement("figure");
     figure.className = "rz-page";
-    if (page.title) {
+    if (page.title || opts.onPage) {
       const caption = doc.createElement("figcaption");
-      caption.textContent = page.title;
+      const label = doc.createElement("span");
+      label.className = "rz-cap";
+      label.textContent = page.title ?? "";
+      caption.append(label);
+      if (opts.onPage) {
+        const expand = doc.createElement("button");
+        expand.type = "button";
+        expand.className = "rz-expand";
+        expand.textContent = "Expand";
+        expand.setAttribute("aria-label", page.title ? `View ${page.title} full screen` : "View full screen");
+        expand.addEventListener("click", () => opts.onPage!({ html: page.html, title: page.title ?? "" }));
+        caption.append(expand);
+      }
       figure.append(caption);
     }
     figure.append(createSandboxFrame(doc, page.html, page.title ?? ""));

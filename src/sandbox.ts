@@ -25,8 +25,9 @@ export function sandboxDocument(html: string, id: string): string {
 
 let counter = 0;
 
-/** A sandboxed frame showing the page. `onGone` is called if the page tried to send its frame elsewhere (the frame is removed). */
-export function createSandboxFrame(doc: Document, html: string, title: string): HTMLIFrameElement {
+/** A sandboxed frame showing the page. If the page tries to send its frame elsewhere, the frame is replaced by a note.
+ *  `fill`: the frame fills the space it is put in (the full-screen viewer) instead of growing to the page's own height (capped). */
+export function createSandboxFrame(doc: Document, html: string, title: string, fill = false): HTMLIFrameElement {
   const view = doc.defaultView;
   const id = `rz${++counter}${Math.random().toString(36).slice(2, 8)}`;
   const frame = doc.createElement("iframe");
@@ -35,7 +36,7 @@ export function createSandboxFrame(doc: Document, html: string, title: string): 
   frame.setAttribute("sandbox", "allow-scripts");
   frame.setAttribute("referrerpolicy", "no-referrer");
   frame.setAttribute("loading", "lazy");
-  frame.style.height = "160px";
+  frame.style.height = fill ? "100%" : "160px";
   frame.srcdoc = sandboxDocument(html, id);
   let loads = 0;
   frame.addEventListener("load", () => {
@@ -51,7 +52,7 @@ export function createSandboxFrame(doc: Document, html: string, title: string): 
   const hear = (e: MessageEvent) => {
     const d = e.data as { rz?: string; id?: string; h?: unknown } | null;
     // Only this frame, and only a number.
-    if (!d || d.rz !== "h" || d.id !== id || e.source !== frame.contentWindow || typeof d.h !== "number") return;
+    if (fill || !d || d.rz !== "h" || d.id !== id || e.source !== frame.contentWindow || typeof d.h !== "number") return;
     frame.style.height = `${Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, Math.ceil(d.h)))}px`;
   };
   const stop = () => view?.removeEventListener("message", hear);

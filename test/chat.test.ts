@@ -312,3 +312,65 @@ test("a site can use its own viewer, or turn the built-in one off", async () => 
   assert.equal(a.target, "_blank");
   assert.equal(viewer(), undefined);
 });
+
+// ---- the page viewer
+const withPage = (url: string, init: RequestInit) => {
+  if (init.method === "POST" && url.endsWith("/sessions")) return json({ session_id: ID, started_at: "x" });
+  return stream({ user_message: 1 }, { delta: "Here." }, { block: { type: "html", title: "Challan register", html: "<p id=a>hi</p><script>1</script>" } }, { delta: "⟦block:0⟧" }, { done: true, message_id: 2 });
+};
+const pageViewer = () => [...doc.body.children].find((n) => n.shadowRoot?.querySelector(".pg")) as HTMLElement | undefined;
+
+test("a page card has an Expand button that opens the same sandboxed page full screen; Esc, Close and a click outside close it", async () => {
+  const { q, send, root } = run(withPage);
+  send("page");
+  await until(() => root.querySelector(".rz-page") !== null);
+  assert.equal(q(".rz-cap").textContent, "Challan register");
+  assert.equal(pageViewer(), undefined);
+  q<HTMLButtonElement>(".rz-expand").click();
+  const v = pageViewer()!.shadowRoot!;
+  const frame = v.querySelector<HTMLIFrameElement>("iframe")!;
+  assert.equal(frame.getAttribute("sandbox"), "allow-scripts", "no same-origin, no top navigation, no popups");
+  assert.equal(frame.style.height, "100%", "it fills the viewer");
+  assert.match(frame.srcdoc, /Content-Security-Policy/);
+  assert.match(frame.srcdoc, /default-src 'none'/);
+  assert.match(frame.srcdoc, /<p id=a>hi<\/p>/);
+  assert.equal(v.querySelector("h2")!.textContent, "Challan register");
+  doc.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert.equal(pageViewer(), undefined, "Esc closes it");
+  q<HTMLButtonElement>(".rz-expand").click();
+  pageViewer()!.shadowRoot!.querySelector<HTMLButtonElement>(".close")!.click();
+  assert.equal(pageViewer(), undefined, "Close closes it");
+  q<HTMLButtonElement>(".rz-expand").click();
+  pageViewer()!.shadowRoot!.querySelector<HTMLElement>(".lb")!.click();
+  assert.equal(pageViewer(), undefined, "a click outside closes it");
+});
+
+test("a site can use its own page viewer, or remove the Expand button", async () => {
+  const seen: unknown[] = [];
+  const own = run(withPage, { onPage: (p: unknown) => seen.push(p) });
+  own.send("p");
+  await until(() => own.root.querySelector(".rz-expand") !== null);
+  own.q<HTMLButtonElement>(".rz-expand").click();
+  assert.equal(pageViewer(), undefined);
+  assert.deepEqual(seen, [{ html: "<p id=a>hi</p><script>1</script>", title: "Challan register" }]);
+
+  const off = run(withPage, { lightbox: false });
+  off.send("p");
+  await until(() => off.root.querySelector(".rz-page") !== null);
+  assert.equal(off.root.querySelector(".rz-expand"), null);
+  assert.equal(off.q(".rz-cap").textContent, "Challan register");
+});
+
+test("openPage ignores an empty page and a page that tries to leave its frame is taken down in the viewer too", async () => {
+  const { openPage } = await import("../src/lightbox.ts");
+  assert.equal(typeof openPage({ html: "   " }, doc), "function");
+  assert.equal(pageViewer(), undefined);
+  const close = openPage({ html: "<p>x</p>", title: "T" }, doc);
+  const frame = pageViewer()!.shadowRoot!.querySelector<HTMLIFrameElement>("iframe")!;
+  frame.dispatchEvent(new dom.window.Event("load"));
+  frame.dispatchEvent(new dom.window.Event("load"));   // a second load: it navigated away
+  assert.ok(pageViewer()!.shadowRoot!.querySelector(".rz-note"), "replaced by a note");
+  assert.equal(pageViewer()!.shadowRoot!.querySelector("iframe"), null);
+  close();
+  assert.equal(pageViewer(), undefined);
+});

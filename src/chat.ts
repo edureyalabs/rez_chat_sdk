@@ -1,5 +1,5 @@
 import { createClient, type Client, type ClientOptions } from "./client.ts";
-import { openLightbox } from "./lightbox.ts";
+import { openLightbox, openPage } from "./lightbox.ts";
 import { renderMessage } from "./render.ts";
 import { renderWorking, WORKING_CSS } from "./working.ts";
 import { Reply } from "./stream.ts";
@@ -19,6 +19,8 @@ export interface ChatOptions extends ClientOptions {
   title?: string;
   /** Show the agent's picture, name and description from its Profile (read once, by itself). Default true; false asks nothing. */
   agent?: boolean;
+  /** Interactive pages get an Expand button that opens them full screen, in the same sandbox. Follows `lightbox` (false removes the button). */
+  onPage?: (page: { html: string; title: string }) => void;
   /** A picture opens in a full-screen viewer when clicked (arrow keys step through several, Esc closes). Default true; false leaves
    *  pictures as plain links that open in a new tab. */
   lightbox?: boolean;
@@ -59,6 +61,7 @@ export function mountChat(container: HTMLElement, options: ChatOptions): Chat {
   const doc = container.ownerDocument;
   const client: Client = createClient(options);
   const showSessions = options.sessions !== false;
+  const onPage = options.onPage ?? (options.lightbox === false ? undefined : (page: { html: string; title: string }) => { openPage(page, doc); });
   const onImage = options.onImage ?? (options.lightbox === false ? undefined : (pictures: { src: string; alt: string }[], index: number) => { openLightbox(pictures, index, doc); });
 
   const host = doc.createElement("div");
@@ -174,13 +177,13 @@ export function mountChat(container: HTMLElement, options: ChatOptions): Chat {
       log.append(empty);
     }
     for (const m of messages) {
-      const node = renderMessage(m, { fileUrl, document: doc, onImage });
+      const node = renderMessage(m, { fileUrl, document: doc, onImage, onPage });
       if (m.failed) node.classList.add("rz-failed");
       log.append(node);
     }
     if (working) {
       // While it is being written: the words so far. Its pictures, pages and files appear when it is complete.
-      const node = renderMessage({ role: "assistant", content: working.text.replace(MARKERS, ""), blocks: [] }, { fileUrl, document: doc, onImage });
+      const node = renderMessage({ role: "assistant", content: working.text.replace(MARKERS, ""), blocks: [] }, { fileUrl, document: doc, onImage, onPage });
       const bubble = node.querySelector(".rz-bubble") ?? node;
       const wording = working.text.replace(MARKERS, "").trim();
       // Nothing written yet: show what it is doing. Once words arrive they take over, unless it announces more work.

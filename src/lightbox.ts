@@ -1,3 +1,5 @@
+import { createSandboxFrame } from "./sandbox.ts";
+
 /** A full-screen viewer for pictures. The chat uses it when a picture is clicked; call `openLightbox` yourself to show any
  *  list of pictures the same way. It builds its own element on the page, so it is never clipped by the chat or your layout:
  *  Esc or a click outside closes it, the arrow keys step through several pictures, and focus returns to where it was. */
@@ -19,6 +21,12 @@ button,a{font:inherit;color:#fff;background:rgba(255,255,255,.16);border:0;borde
 button:hover,a:hover{background:rgba(255,255,255,.28)}
 button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .close{background:#fff;color:#111827;font-weight:600}.close:hover{background:#e5e7eb}
+.pg{display:flex;flex-direction:column;width:min(100%,1400px);height:100%;background:#fff;border-radius:12px;overflow:hidden;color:#111827}
+.pg header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#f3f4f6;border-bottom:1px solid #e5e7eb}
+.pg h2{flex:1;margin:0;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg .close{background:#111827;color:#fff}.pg .close:hover{background:#374151}
+.pg iframe{flex:1;width:100%;border:0;background:#fff}
+.pg p{margin:0;padding:16px;color:#4b5563}
 @media (prefers-reduced-motion:no-preference){.lb{animation:f .12s ease-out}@keyframes f{from{opacity:0}to{opacity:1}}}
 `;
 
@@ -105,6 +113,57 @@ export function openLightbox(pictures: Picture[], index = 0, doc: Document = doc
   next.addEventListener("click", () => step(1));
   doc.addEventListener("keydown", onKey, true);
   show();
+  doc.body.append(host);
+  close.focus();
+  return shut;
+}
+
+export interface Page {
+  html: string;
+  title?: string;
+}
+
+/** Show an interactive page full screen. It runs in the same sandbox as in the chat: no way back to your page, nothing loaded from the
+ *  network, no way to send itself elsewhere. Esc, the Close button or a click outside closes it. Returns a function that closes it. */
+export function openPage(page: Page, doc: Document = document): () => void {
+  if (!page || typeof page.html !== "string" || !page.html.trim()) return () => {};
+  const before = doc.activeElement as HTMLElement | null;
+  const host = doc.createElement("div");
+  const root = host.attachShadow({ mode: "open" });
+  const style = doc.createElement("style");
+  style.textContent = CSS;
+  const overlay = doc.createElement("div");
+  overlay.className = "lb";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", page.title || "Page viewer");
+  const box = doc.createElement("div");
+  box.className = "pg";
+  const head = doc.createElement("header");
+  const heading = doc.createElement("h2");
+  heading.textContent = page.title || "Interactive view";
+  const close = doc.createElement("button");
+  close.type = "button";
+  close.className = "close";
+  close.textContent = "Close";
+  head.append(heading, close);
+  box.append(head, createSandboxFrame(doc, page.html, page.title ?? "", true));
+  overlay.append(box);
+  root.append(style, overlay);
+
+  let closed = false;
+  const shut = () => {
+    if (closed) return;
+    closed = true;
+    doc.removeEventListener("keydown", onKey, true);
+    host.remove();
+    before?.focus?.();
+  };
+  // Keys typed inside the page's own frame never reach here; Esc works from the Close button, or after clicking outside the frame.
+  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); shut(); } };
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) shut(); });
+  close.addEventListener("click", shut);
+  doc.addEventListener("keydown", onKey, true);
   doc.body.append(host);
   close.focus();
   return shut;

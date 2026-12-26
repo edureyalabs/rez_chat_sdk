@@ -45,7 +45,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .rz-many{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .rz-many img{width:100%;height:150px;background:var(--rz-soft)}
 .rz-page{margin:0;border:1px solid var(--rz-border);border-radius:10px;overflow:hidden;background:#fff;width:min(46rem,100%)}
-.rz-page figcaption{padding:5px 10px;font-size:12px;font-weight:600;color:var(--rz-muted);background:var(--rz-soft);border-bottom:1px solid var(--rz-border)}
+.rz-page figcaption{display:flex;align-items:center;gap:8px;padding:5px 10px;font-size:12px;font-weight:600;color:var(--rz-muted);background:var(--rz-soft);border-bottom:1px solid var(--rz-border)}
+.rz-cap{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rz-expand{flex:none;border:1px solid var(--rz-border);background:var(--rz-bg);color:var(--rz-fg);border-radius:999px;padding:1px 10px;font-size:12px;font-weight:500}.rz-expand:hover{background:var(--rz-soft)}.rz-expand:focus-visible{outline:2px solid var(--rz-accent);outline-offset:2px}
 .rz-frame{display:block;width:100%;border:0;background:#fff}
 .rz-note{margin:0;padding:8px 10px;font-size:13px;color:var(--rz-muted)}
 .rz-files{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
